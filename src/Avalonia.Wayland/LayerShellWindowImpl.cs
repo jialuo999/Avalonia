@@ -20,7 +20,8 @@ namespace Avalonia.Wayland;
 /// or take keyboard focus: the compositor owns their position, they have no
 /// decorations, and they cannot be moved or resized interactively.
 /// </summary>
-internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl, IWaylandLayerPositioningFeature
+internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
+    IWaylandLayerPositioningFeature, IWaylandSurfaceHitTestFeature
 {
     private readonly LayerShellOptions _options;
     private LayerSurfaceCreateResult? _handle;
@@ -32,6 +33,7 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl, IWayla
     private int _resizeDepth;
     private Size _requestedSize;
     private Thickness _margin;
+    private bool _isHitTestVisible = true;
 
     private bool CanPosition => _options.Anchor == (LayerShellAnchor.Top | LayerShellAnchor.Left);
 
@@ -106,6 +108,12 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl, IWayla
     public void SetParent(IWindowImpl? parent) { }
 
     public void SetEnabled(bool enable) => IsEnabled = enable;
+
+    public void SetHitTestVisible(bool isHitTestVisible)
+    {
+        _isHitTestVisible = isHitTestVisible;
+        _surfaceProxy?.SetHitTestVisible(isHitTestVisible);
+    }
 
     public Action? GotInputWhenDisabled { get; set; }
 
@@ -200,6 +208,9 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl, IWayla
 
     public override object? TryGetFeature(Type featureType)
     {
+        if (featureType == typeof(IWaylandSurfaceHitTestFeature))
+            return this;
+
         if (featureType == typeof(IWaylandLayerPositioningFeature))
             return CanPosition ? this : null;
 
@@ -245,6 +256,9 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl, IWayla
             _surfaceProxy = _handle.Proxy;
             Parent._handle = _handle;
             Parent._surfaceProxy = _surfaceProxy;
+
+            if (!Parent._isHitTestVisible)
+                _surfaceProxy.SetHitTestVisible(false);
 
             var initial = _handle.BasicInitCompleted.GetAwaiter().GetResult();
             _initialConfigure = initial;
