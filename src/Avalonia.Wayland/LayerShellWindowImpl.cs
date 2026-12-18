@@ -20,7 +20,7 @@ namespace Avalonia.Wayland;
 /// or take keyboard focus: the compositor owns their position, they have no
 /// decorations, and they cannot be moved or resized interactively.
 /// </summary>
-internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl
+internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl, IWaylandLayerPositioningFeature
 {
     private readonly LayerShellOptions _options;
     private LayerSurfaceCreateResult? _handle;
@@ -31,17 +31,25 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl
     private string? _appId;
     private int _resizeDepth;
     private Size _requestedSize;
+    private Thickness _margin;
+
+    private bool CanPosition => _options.Anchor == (LayerShellAnchor.Top | LayerShellAnchor.Left);
 
     public LayerShellWindowImpl(WaylandWorkerClient client, LayerShellOptions options)
         : base(client)
     {
         _options = options;
+        _margin = options.Margin;
         _requestedSize = new Size(
             Math.Max(1, options.Width),
             Math.Max(1, options.Height));
     }
 
     public override IPlatformRenderSurface[] Surfaces => _handle?.GetRenderSurfaces() ?? [];
+
+    public override PixelPoint Position => CanPosition
+        ? new PixelPoint((int)Math.Round(_margin.Left), (int)Math.Round(_margin.Top))
+        : default;
 
     internal override WXdgShellSurfaceProxy? SurfaceProxy => null;
 
@@ -66,9 +74,9 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl
         Client.AnyThreadWakeupRenderLoop();
     }
 
-    private void ApplyConfigure(LayerConfigure configure)
+    internal void ApplyConfigure(LayerConfigure configure)
     {
-        var size = new Size(
+        var size = CanPosition ? _requestedSize : new Size(
             Math.Max(1, configure.Width),
             Math.Max(1, configure.Height));
 
@@ -134,7 +142,18 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl
 
     public void BeginResizeDrag(WindowEdge edge, PointerPressedEventArgs e) { }
 
-    public void Move(PixelPoint point) { }
+    public void Move(PixelPoint point)
+    {
+        if (!CanPosition || IsDisposed || Position == point)
+            return;
+
+        //positioning uses logical pixels
+        _margin = new Thickness(point.X, point.Y, _margin.Right, _margin.Bottom);
+        _surfaceProxy?.SetMargin(
+            point.Y, (int)Math.Round(_margin.Right), (int)Math.Round(_margin.Bottom), point.X);
+        PositionChanged?.Invoke(point);
+        InvalidateChildPositions();
+    }
 
     public void SetMinMaxSize(Size minSize, Size maxSize) { }
 
@@ -181,6 +200,9 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl
 
     public override object? TryGetFeature(Type featureType)
     {
+        if (featureType == typeof(IWaylandLayerPositioningFeature))
+            return CanPosition ? this : null;
+
         if (featureType == typeof(ITextInputMethodImpl))
             return null;
 
@@ -217,6 +239,7 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl
                 {
                     Width = Parent._requestedSize.Width,
                     Height = Parent._requestedSize.Height,
+                    Margin = Parent._margin,
                 });
 
             _surfaceProxy = _handle.Proxy;
