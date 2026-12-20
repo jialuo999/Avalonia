@@ -169,6 +169,12 @@ internal abstract partial class WindowBaseImpl : IWindowBaseImpl
     internal abstract WXdgShellSurfaceProxy? SurfaceProxy { get; }
 
     /// <summary>
+    /// Surface proxy used by the shared text-input broker. Defaults to the
+    /// common surface proxy used for cursor application.
+    /// </summary>
+    internal virtual WSurfaceProxy? TextInputSurface => SurfaceProxyForCursor;
+
+    /// <summary>
     /// Surface proxy used as the parent for a new popup. xdg windows return
     /// <see cref="SurfaceProxy"/>; layer surfaces override this with their
     /// <c>zwlr_layer_surface_v1</c> proxy since they have no xdg_surface.

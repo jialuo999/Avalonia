@@ -17,8 +17,8 @@ namespace Avalonia.Wayland;
 /// <summary>
 /// Window implementation backed by <c>zwlr_layer_surface_v1</c> instead of an
 /// xdg toplevel. Used for shell surfaces that must not appear in the taskbar
-/// or take keyboard focus: the compositor owns their position, they have no
-/// decorations, and they cannot be moved or resized interactively.
+/// and are passive by default. Keyboard focus is controlled by the layer-shell
+/// options. They have no decorations or compositor-driven move/resize gestures.
 /// </summary>
 internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
     IWaylandLayerPositioningFeature, IWaylandSurfaceHitTestFeature
@@ -26,6 +26,7 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
     private readonly LayerShellOptions _options;
     private LayerSurfaceCreateResult? _handle;
     private WLayerSurfaceProxy? _surfaceProxy;
+    private WaylandTextInputMethod? _textInputMethod;
     private FallbackStorageProvider? _storageProvider;
     private WindowState _windowState = WindowState.Normal;
     private string? _title;
@@ -215,7 +216,7 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
             return CanPosition ? this : null;
 
         if (featureType == typeof(ITextInputMethodImpl))
-            return null;
+            return _textInputMethod ??= new WaylandTextInputMethod(this);
 
         if (featureType == typeof(IStorageProvider))
             return _storageProvider ??= new FallbackStorageProvider(BuildStorageFactories());
@@ -267,6 +268,9 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
 
             if (Parent.CurrentCursor is not null)
                 Parent.ApplyCurrentCursor(_surfaceProxy);
+
+            // Restore text-input registration and client state after hide/show.
+            Parent._textInputMethod?.OnSurfaceCreated();
         }
 
         protected override void DisconnectFromSurface()
