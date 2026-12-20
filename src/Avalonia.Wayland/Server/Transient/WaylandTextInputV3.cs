@@ -382,7 +382,7 @@ internal sealed class WaylandTextInputV3(ZwpTextInputManagerV3 manager)
     {
         protected override void Enter(ZwpTextInputV3 sender, WlSurface? surface)
         {
-            var ws = ResolveSurface(surface);
+            var ws = WaylandInputDispatcher.FindSurfaceForWlSurface(surface);
             if (ws == null)
                 return;
             seat.FocusedSurface = ws;
@@ -403,7 +403,7 @@ internal sealed class WaylandTextInputV3(ZwpTextInputManagerV3 manager)
 
         protected override void Leave(ZwpTextInputV3 sender, WlSurface? surface)
         {
-            var ws = ResolveSurface(surface);
+            var ws = WaylandInputDispatcher.FindSurfaceForWlSurface(surface);
             if (ws == null && seat.FocusedSurface == null)
                 return;
             ws ??= seat.FocusedSurface;
@@ -556,15 +556,6 @@ internal sealed class WaylandTextInputV3(ZwpTextInputManagerV3 manager)
             var beforeStartChar = WaylandTextUtils.CharIndexFromUtf8Offset(ps.SurroundingText, -(int)beforeBytes, cursorChar);
             var afterEndChar = WaylandTextUtils.CharIndexFromUtf8Offset(ps.SurroundingText, (int)afterBytes, cursorChar);
             return (cursorChar - beforeStartChar, afterEndChar - cursorChar);
-        }
-
-        private static WSurface? ResolveSurface(WlSurface? wlSurface)
-        {
-            if (wlSurface == null)
-                return null;
-            if (wlSurface.Tags.TryGetValue(typeof(WXdgShellSurface), out var tag))
-                return (WSurface)tag;
-            return null;
         }
     }
 }
