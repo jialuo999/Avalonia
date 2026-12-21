@@ -85,7 +85,18 @@ class WaylandWorkerClient
     /// accessors needed to drive it. The underlying <see cref="WXdgTopLevel"/>
     /// is worker-thread state and is intentionally not exposed.
     /// </summary>
-      /// <summary>
+    public WaylandSurfaceCreateResult<WXdgTopLevelProxy> CreateTopLevelHandle(WXdgTopLevelEventSinkProxy sink)
+    {
+        var topLevel = new WXdgTopLevel(_worker, sink);
+        topLevel.Register();
+        var proxy = new WXdgTopLevelProxy(topLevel, Marshaller);
+        return new WaylandSurfaceCreateResult<WXdgTopLevelProxy>(
+            Proxy: proxy,
+            GetRenderSurfaces: () => topLevel.RenderSurfaces,
+            BasicInitCompleted: topLevel.BasicInitCompleted);
+    }
+
+    /// <summary>
     /// Creates a new xdg_popup surface parented to <paramref name="parent"/>
     /// (a <see cref="WXdgTopLevelProxy"/> / <see cref="WXdgPopupProxy"/> /
     /// <see cref="WLayerSurfaceProxy"/> proxy belonging to this worker).
@@ -98,8 +109,7 @@ class WaylandWorkerClient
         WXdgPopupEventSinkProxy sink,
         WSurfaceProxy parent)
     {
-        var popup = new WXdgPopup(
-            _worker, sink, (IWXdgPopupParent)parent.ProxyTarget);
+        var popup = new WXdgPopup(_worker, sink, (IWXdgPopupParent)parent.ProxyTarget);
         popup.Register();
         var proxy = new WXdgPopupProxy(popup, Marshaller);
         // Popups don't currently surface a "basic init" task to the UI
@@ -129,3 +139,4 @@ class WaylandWorkerClient
             () => surface.RenderSurfaces,
             surface.BasicInitCompleted);
     }
+}
