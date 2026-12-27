@@ -76,6 +76,7 @@ class WaylandPlatform
         AvaloniaLocator.CurrentMutable
 
             .Bind<IWindowingPlatform>().ToConstant(new WaylandTopLevelFactory(worker.Client, WaylandLayerShell.IsSupported))
+            .Bind<ILayerShellWindowFactory>().ToSingleton<LayerShellWindowFactory>()
             .Bind<IRenderLoop>().ToConstant(worker.RenderLoop)
             .Bind<PlatformHotkeyConfiguration>().ToConstant(new PlatformHotkeyConfiguration(KeyModifiers.Control)
             {
