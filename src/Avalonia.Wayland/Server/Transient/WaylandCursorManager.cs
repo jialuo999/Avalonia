@@ -49,7 +49,7 @@ partial class WaylandCursorManager : IDisposable
     {
         _display = display;
         _compositor = compositor;
-        _theme = UnsafeNativeMethods.wl_cursor_theme_load(null, 24, shm.Handle);
+        _theme = UnsafeNativeMethods.wl_cursor_theme_load(GetCursorTheme(), GetCursorSize(), shm.Handle);
         if (_theme == IntPtr.Zero)
             throw new AvaloniaWaylandException("Failed to load default cursor theme");
 
@@ -116,5 +116,19 @@ partial class WaylandCursorManager : IDisposable
 
         if (_theme != IntPtr.Zero)
             UnsafeNativeMethods.wl_cursor_theme_destroy(_theme);
+    }
+
+    private static string? GetCursorTheme()
+    {
+        var theme = Environment.GetEnvironmentVariable("XCURSOR_THEME");
+        return string.IsNullOrWhiteSpace(theme) ? null : theme;
+    }
+
+    private static int GetCursorSize()
+    {
+        if (int.TryParse(Environment.GetEnvironmentVariable("XCURSOR_SIZE"), out var size)
+            && size is >= 8 and <= 256)
+            return size;
+        return 24;
     }
 }
