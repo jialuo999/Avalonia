@@ -38,6 +38,12 @@ jobs:
         with:
           global-json-file: global.json
 
+      # packages/Avalonia/Avalonia.csproj builds the designer host app through an
+      # MSBuild task, which does not run an implicit restore. Restore and build it
+      # first so its obj/project.assets.json exists in a clean checkout.
+      - name: Build Designer Host App
+        run: dotnet build src/tools/Avalonia.Designer.HostApp/Avalonia.Designer.HostApp.csproj -c Release
+
       - name: Pack
         shell: bash
         run: |
