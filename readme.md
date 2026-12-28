@@ -1,6 +1,6 @@
 > **Fork notice (unofficial build)**
 > Original repository: [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia).
-> This fork (`main`) adds `zwlr_layer_shell_v1` layer-surface support for VPet.MultiPlatform and publishes `12.3.999` builds of its Avalonia packages from its own feed. It is not an official AvaloniaUI release; report issues here, not upstream.
+> This fork (`main`) adds `zwlr_layer_shell_v1` layer-surface support for VPet.MultiPlatform, which builds against this source tree directly (its build script clones this repository and uses project references). No NuGet packages are published from this fork. It is not an official AvaloniaUI release; report issues here, not upstream.
 > The MIT licence (`licence.md`) and `NOTICE.md` from the original repository are preserved unchanged.
 > Everything below the rule is the original upstream readme, unmodified.
 
