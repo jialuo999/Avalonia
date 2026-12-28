@@ -1,3 +1,11 @@
+> **Fork notice (unofficial build)**
+> Original repository: [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia).
+> This fork (`feature/wayland-layer-shell`) adds `zwlr_layer_shell_v1` layer-surface support for VPet.MultiPlatform and publishes `12.3.999` builds of its Avalonia packages from its own feed. It is not an official AvaloniaUI release; report issues here, not upstream.
+> The MIT licence (`licence.md`) and `NOTICE.md` from the original repository are preserved unchanged.
+> Everything below the rule is the original upstream readme, unmodified.
+
+---
+
 [![Star_Banner@3x](https://github.com/user-attachments/assets/d55eb468-fa5c-499f-858e-54618beb6f92)](https://github.com/sponsors/AvaloniaUI)
 [![Hero](https://github.com/user-attachments/assets/404db53f-f515-4a3a-bb18-f145dc34cedb)](https://avaloniaui.net?utm_source=github&utm_medium=referral&utm_content=readme_link)
 
