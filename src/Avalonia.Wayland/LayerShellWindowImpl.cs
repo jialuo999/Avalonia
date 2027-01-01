@@ -24,6 +24,7 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
     IWaylandLayerPositioningFeature, IWaylandSurfaceHitTestFeature
 {
     private readonly LayerShellOptions _options;
+    private LayerShellLayer _layer;
     private LayerSurfaceCreateResult? _handle;
     private WLayerSurfaceProxy? _surfaceProxy;
     private WaylandTextInputMethod? _textInputMethod;
@@ -42,6 +43,7 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
         : base(client)
     {
         _options = options;
+        _layer = options.Layer;
         _margin = options.Margin;
         _requestedSize = new Size(
             Math.Max(1, options.Width),
@@ -75,6 +77,36 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
             CurrentSink = new Sink(this);
 
         Client.AnyThreadWakeupRenderLoop();
+    }
+
+    /// <summary>
+    /// Maps <c>Topmost</c> onto a fixed layer pair: <see cref="LayerShellLayer.Top"/>
+    /// when enabled, <see cref="LayerShellLayer.Bottom"/> when disabled. The
+    /// mapping is deterministic and does not depend on creation options; callers
+    /// that need another layer use <see cref="SetLayer"/> directly.
+    /// </summary>
+    void IWindowBaseImpl.SetTopmost(bool value)
+        => SetLayer(value ? LayerShellLayer.Top : LayerShellLayer.Bottom);
+
+    /// <inheritdoc />
+    public LayerShellLayer Layer => _layer;
+
+    /// <summary>
+    /// Switches the surface to the requested layer.
+    /// <c>zwlr_layer_surface_v1</c> has no set_layer request, so a change
+    /// tears down the sink and lets <see cref="Show"/> create it again with
+    /// the new layer. Margin, size, hit-test visibility and cursor state
+    /// live on this impl and survive the rebuild.
+    /// </summary>
+    public void SetLayer(LayerShellLayer layer)
+    {
+        if (layer == _layer)
+            return;
+        _layer = layer;
+        if (IsDisposed || CurrentSink is null)
+            return;
+        Hide();
+        Show(false, false);
     }
 
     internal void ApplyConfigure(LayerConfigure configure)
@@ -249,6 +281,7 @@ internal sealed class LayerShellWindowImpl : WindowBaseImpl, IWindowImpl,
                 new WLayerSurfaceEventSinkProxy(this, WaylandMarshallers.UIThread),
                 Parent._options with
                 {
+                    Layer = Parent._layer,
                     Width = Parent._requestedSize.Width,
                     Height = Parent._requestedSize.Height,
                     Margin = Parent._margin,

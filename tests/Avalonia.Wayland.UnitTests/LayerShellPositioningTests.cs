@@ -94,6 +94,74 @@ public class LayerShellPositioningTests : ScopedTestBase
     }
 
     [Fact(SkipUnless = nameof(IsLinux), Skip = "Wayland worker requires Linux.")]
+    public void Topmost_is_mapped_to_the_layer_switching_implementation()
+    {
+        var map = typeof(LayerShellWindowImpl).GetInterfaceMap(typeof(IWindowBaseImpl));
+        var index = Array.FindIndex(map.InterfaceMethods, m => m.Name == nameof(IWindowBaseImpl.SetTopmost));
+
+        Assert.True(index >= 0);
+        Assert.Equal(typeof(LayerShellWindowImpl), map.TargetMethods[index].DeclaringType);
+    }
+
+    [Fact(SkipUnless = nameof(IsLinux), Skip = "Wayland worker requires Linux.")]
+    public void Topmost_toggle_changes_layer_without_a_surface()
+    {
+        using var app = UnitTestApplication.Start(TestServices.RealFocus);
+        var target = CreateWindow();
+        var layer = typeof(LayerShellWindowImpl).GetField("_layer",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+        Assert.Equal(LayerShellLayer.Overlay, (LayerShellLayer)layer.GetValue(target)!);
+
+        ((IWindowBaseImpl)target).SetTopmost(false);
+        Assert.Equal(LayerShellLayer.Bottom, (LayerShellLayer)layer.GetValue(target)!);
+
+        // The mapping is fixed: Topmost=true always targets Top, regardless of
+        // the layer the window was created with.
+        ((IWindowBaseImpl)target).SetTopmost(true);
+        Assert.Equal(LayerShellLayer.Top, (LayerShellLayer)layer.GetValue(target)!);
+        Assert.Equal(LayerShellLayer.Top, ((IWaylandLayerPositioningFeature)target).Layer);
+        target.Dispose();
+    }
+
+    [Fact(SkipUnless = nameof(IsLinux), Skip = "Wayland worker requires Linux.")]
+    public void SetLayer_switches_to_any_requested_layer()
+    {
+        using var app = UnitTestApplication.Start(TestServices.RealFocus);
+        var target = CreateWindow();
+        var feature = (IWaylandLayerPositioningFeature)target;
+
+        foreach (var requested in new[]
+                 {
+                     LayerShellLayer.Background,
+                     LayerShellLayer.Bottom,
+                     LayerShellLayer.Top,
+                     LayerShellLayer.Overlay,
+                 })
+        {
+            feature.SetLayer(requested);
+            Assert.Equal(requested, feature.Layer);
+        }
+
+        // A no-op request must not disturb the current value.
+        feature.SetLayer(LayerShellLayer.Overlay);
+        Assert.Equal(LayerShellLayer.Overlay, feature.Layer);
+        target.Dispose();
+    }
+
+    [Fact(SkipUnless = nameof(IsLinux), Skip = "Wayland worker requires Linux.")]
+    public void SetLayer_ignores_requests_after_disposal()
+    {
+        using var app = UnitTestApplication.Start(TestServices.RealFocus);
+        var target = CreateWindow();
+        target.Dispose();
+
+        var feature = (IWaylandLayerPositioningFeature)target;
+        feature.SetLayer(LayerShellLayer.Bottom);
+        Assert.Equal(LayerShellLayer.Bottom, feature.Layer);
+    }
+
+    [Fact(SkipUnless = nameof(IsLinux), Skip = "Wayland worker requires Linux.")]
     public void Unrelated_feature_queries_are_forwarded_to_the_base_implementation()
     {
         using var app = UnitTestApplication.Start(TestServices.RealFocus);
